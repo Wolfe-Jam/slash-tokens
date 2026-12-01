@@ -92,9 +92,11 @@ const OPENAI_LONG = 272_000;
 const GPT_6_ASTRA = { input: 10.00, output: 50.00, context: 1_050_000, longContextThreshold: OPENAI_LONG, longContextInput: 20.00, longContextOutput: 75.00 };
 const GPT_6_SOL = { input: 2.00, output: 10.00, context: 1_050_000, longContextThreshold: OPENAI_LONG, longContextInput: 4.00, longContextOutput: 15.00 };
 const GPT_6_LUNA = { input: 0.10, output: 0.50, context: 1_050_000, longContextThreshold: OPENAI_LONG, longContextInput: 0.20, longContextOutput: 0.75 };
-// GPT-5.6 Sol: "promotional pricing is available until November 30, 2026"; OpenAI
-// hasn't published the price after it. priceUntil makes the freshness check fail.
-const GPT_SOL = { input: 4.00, output: 20.00, context: 1_050_000, longContextThreshold: OPENAI_LONG, longContextInput: 8.00, longContextOutput: 30.00, priceUntil: '2026-11-30' };
+// GPT-5.6 Sol: the pricing page said "promotional pricing is available until
+// November 30, 2026". Re-checked 2026-12-01: the page still lists $4.00 / $20.00
+// and names no later price, so the listed price stands, with its own asOf.
+const GPT_SOL = { input: 4.00, output: 20.00, context: 1_050_000, longContextThreshold: OPENAI_LONG, longContextInput: 8.00, longContextOutput: 30.00 };
+const ASOF_GPT_SOL = '2026-12-01';
 const GPT_TERRA = { input: 2.00, output: 12.00, context: 1_050_000, longContextThreshold: OPENAI_LONG, longContextInput: 4.00, longContextOutput: 18.00 };
 const GPT_LUNA = { input: 0.20, output: 1.20, context: 1_050_000, longContextThreshold: OPENAI_LONG, longContextInput: 0.40, longContextOutput: 1.80 };
 const GPT_54 = { input: 2.50, output: 15.00, context: 1_050_000, longContextThreshold: OPENAI_LONG, longContextInput: 5.00, longContextOutput: 22.50 };
@@ -172,7 +174,7 @@ export const CATALOG: Record<string, CatalogEntry> = {
   'gpt-6.1-sol':       e('OpenAI', 3, GPT_6_SOL, 6.1),
   'gpt-6-sol':         e('OpenAI', 3, GPT_6_SOL, 6),
   'gpt-6-luna':        e('OpenAI', 1, GPT_6_LUNA, 6),
-  'gpt-5.6-sol':       e('OpenAI', 3, GPT_SOL, 5.6),
+  'gpt-5.6-sol':       { ...e('OpenAI', 3, GPT_SOL, 5.6), asOf: ASOF_GPT_SOL },
   'gpt-5.6-terra':     e('OpenAI', 2, GPT_TERRA, 5.6),
   'gpt-5.6-luna':      e('OpenAI', 1, GPT_LUNA, 5.6),
   'gpt-5.4':           e('OpenAI', 3, GPT_54, 5.4),
