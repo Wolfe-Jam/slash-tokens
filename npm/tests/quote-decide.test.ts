@@ -87,7 +87,7 @@ describe('TIER 2: ENGINE — quote()', () => {
     expect(q.outputTokens).toEqual({ min: 500, max: 2000 });
     expect(q.cost.low).toBeCloseTo((n * 1.00 + 500 * 3.00) / 1e6, 6);
     expect(q.cost.high).toBeCloseTo((n * 1.00 + 2000 * 3.00) / 1e6, 6);
-    expect(q).toMatchObject({ model: 'nemotron-3-ultra', provider: 'Nebius', tier: 3, outputAssumed: false, fits: true, asOf: '2026-11-20' });
+    expect(q).toMatchObject({ model: 'nemotron-3-ultra', provider: 'Nebius', tier: 3, outputAssumed: false, fits: true, asOf: '2026-12-28' });
   });
 
   it('says when it assumed the output ceiling', () => {
@@ -205,10 +205,10 @@ describe('TIER 3: AERO — decide()', () => {
     }
   });
 
-  it('never swaps in an older generation of the same line by default (Gemini 3.8 Flash stays; 2.5 Flash only if allowed)', () => {
-    expect(decide({ ...task, model: 'gemini-3.8-flash' }).action).toBe('go');
-    const older = decide({ ...task, model: 'gemini-3.8-flash' }, { allowOlder: true });
-    expect(older.chosen?.model).toBe('gemini-2.5-flash');
+  it('never swaps in an older generation of the same line by default (Gemini 3.5 Flash-Lite stays; 3.1 only if allowed)', () => {
+    expect(decide({ ...task, model: 'gemini-3.5-flash-lite' }).action).toBe('go');
+    const older = decide({ ...task, model: 'gemini-3.5-flash-lite' }, { allowOlder: true });
+    expect(older.chosen?.model).toBe('gemini-3.1-flash-lite');
   });
 
   it('a newer generation is always fair game (Opus 4.8 → 5.5, GPT-5.6 Sol → GPT-6 Luna, Ultra → Lightning)', () => {

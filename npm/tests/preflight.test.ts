@@ -904,7 +904,8 @@ describe('1.6.6 — real API IDs and current models', () => {
     expect([getModel('claude-opus-5.5')!.input, getModel('claude-opus-5.5')!.output]).toEqual([4, 20]);
     expect([getModel('gpt-6-luna')!.input, getModel('gpt-6-luna')!.output]).toEqual([0.1, 0.5]);
     expect([getModel('grok-4.7')!.input, getModel('grok-4.7')!.output]).toEqual([2, 6]);
-    expect([getModel('gemini-3.8-flash')!.input, getModel('gemini-3.8-flash')!.output]).toEqual([0.75, 3.75]);
+    expect([getModel('gemini-3.8-flash')!.input, getModel('gemini-3.8-flash')!.output]).toEqual([1.5, 7.5]);
+    expect([getModel('gpt-5.6-sol')!.input, getModel('gpt-5.6-sol')!.output]).toEqual([5, 30]);
   });
 
   it('an unknown model still fails clearly (no silent family price)', () => {

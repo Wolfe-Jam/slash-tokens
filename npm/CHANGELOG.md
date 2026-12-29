@@ -3,6 +3,11 @@
 ## [Unreleased]
 
 ### Fixed
+- **Every price re-checked against the providers' own pages on 2026-12-28.** Changed:
+  - **GPT-5.6 Sol:** $4/$20 → $5/$30 ($10/$45 over 272K input tokens). OpenAI's promotion has ended.
+  - **Gemini 3.6, 3.7 and 3.8 Flash:** $0.75/$3.75 → $1.50/$7.50, Google's price from 2027-01-01.
+  - **Gemini 2.5 Flash** is marked deprecated: Google routes it to Gemini 3.5 Flash-Lite, at the same $0.30/$2.50. `decide()` no longer picks it, even with `allowOlder`.
+  - **grok-4-1-fast** is marked deprecated: xAI retired it and routes it to Grok 4.3, at the same $1.25/$2.50.
 - **The scan no longer counts a file that only imports from `ai` (Vercel AI SDK) as a call site.** Files importing types, errors or helpers (`import type { ModelMessage }`, `import { tool }`) each counted as one call; an agent built with `new ToolLoopAgent(` / `new Agent(` did not count at all. On goose's ask-ai bot this read 5 sites where there is 1, so a scan of the goose repo now shows 3 sites ($101.51/mo at the default assumptions) instead of 7 ($208.82). Only requests count for Vercel AI now (`callsOnly` in `patterns.ts`).
 - **A link to x.ai in text is no longer a Grok call.** The Grok rule matched `x.ai/api` anywhere, so a pricing table citing `https://x.ai/api#pricing` counted 11 calls in firecrawl. It now matches the API host `api.x.ai`.
 - **Example code is skipped like test code** (`examples/`, `example/`; `--include-tests` counts it). Demo scripts are not production traffic; firecrawl has about 30 call sites in `examples/`.
