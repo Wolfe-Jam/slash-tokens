@@ -129,9 +129,17 @@ describe('decide() — the lowest price that is current', () => {
   it('never moves a job to Mythos (limited availability)', () => {
     init({ models: ['claude-fable-5.1', 'claude-mythos-5.2'] });
     try {
-      expect(decide({ ...task, model: 'claude-fable-5.1' }).action).toBe('go');
+      for (const allowOlder of [false, true]) expect(decide({ ...task, model: 'claude-fable-5.1' }, { allowOlder }).action).toBe('go');
+      expect(preflightRoute('word '.repeat(1000), 'claude-fable-5.1')).toBeNull();
     } finally {
       init({ models: Object.keys(MODELS) });
+    }
+  });
+
+  it('a Mythos job stays on Mythos unless a smaller tier is allowed', () => {
+    for (const model of ['claude-mythos-5.1', 'claude-mythos']) {
+      expect(decide({ ...task, model }).action).toBe('go');
+      expect(decide({ ...task, model }, { floor: 3 }).chosen?.model).toBe(LINES['claude-opus']);
     }
   });
 
@@ -141,6 +149,26 @@ describe('decide() — the lowest price that is current', () => {
       expect(decide({ ...task, model: 'claude-opus' }, { floor: 1 }).chosen?.model).toBe(LINES['claude-sonnet']);
     } finally {
       init({ models: Object.keys(MODELS) });
+    }
+  });
+});
+
+describe('preflight() and preflightRoute() count each candidate on its own tokens', () => {
+  it('a prompt over 100K tokens on Haiku 5.5 is shown at its long-prompt rate', () => {
+    const big = 'The quick brown fox jumps over the lazy dog. '.repeat(7_200);
+    const real = slash(big, 'claude-haiku-5.5');
+    expect(slash(big, 'claude-haiku-4.5')).toBeLessThan(100_000);
+    expect(real).toBeGreaterThan(100_000);
+    const input = (real / 1e6) * MODELS['claude-haiku-5.5'].longContextInput!;
+    expect(preflightRoute(big, 'claude-haiku-4.5')!.cost).toBeCloseTo(input, 5);
+    expect(preflight(big, 'gpt-5.6-sol').options.find(o => o.model === 'claude-haiku-5.5')!.cost).toBeCloseTo(input, 5);
+  });
+
+  it('never names a route that costs more than the model asked for', () => {
+    const text = 'word '.repeat(5_000);
+    for (const model of Object.keys(CATALOG)) {
+      const route = preflightRoute(text, model);
+      if (route) expect([model, route.salvaged >= 0]).toEqual([model, true]);
     }
   });
 });

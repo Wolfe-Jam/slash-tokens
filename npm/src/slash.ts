@@ -189,7 +189,11 @@ export function slashPinned(content: string, model?: string): number {
   const len = writeToMemory(content);
   const instance = getInstance();
   const raw = (instance.exports.estimate_tokens as Function)(WASM_INPUT_OFFSET, len);
-  if (!model) return raw;
+  return model ? calibrate(raw, model) : raw;
+}
+
+/** A raw count (`slash(content)`) → the count for one model, so many models need one pass over the text. */
+export function calibrate(raw: number, model: string): number {
   // GPT-6 (gpt-6-astra / 6.1-sol / 6-sol / 6-luna) is deliberately NOT in
   // CALIBRATION: a new generation with an unbenchmarked tokenizer takes the
   // conservative default (never under-report) until a bench run adds it.

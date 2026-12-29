@@ -8,7 +8,7 @@ const ALL_CURRENT = Object.values(CURRENT).flat();
 export const LINES: Record<string, string> = Object.fromEntries(
   ALL_CURRENT.filter((c) => c.line).map((c) => [c.line, c.model]),
 );
-const RECOMMENDED = new Set(ALL_CURRENT.filter((c) => !c.nameOnly).map((c) => c.model));
+const RECOMMENDED = new Set(ALL_CURRENT.filter((c) => !c.nameOnly && !c.limited).map((c) => c.model));
 
 /** True for a model its provider recommends today: what decide() may move a job to. */
 export function isCurrent(model: string): boolean {
@@ -18,6 +18,13 @@ export function isCurrent(model: string): boolean {
 /** A model name without its version, date or channel: `gpt-6.2-sol` → `gpt-sol`. */
 export function lineOf(name: string): string {
   return name.toLowerCase().split('-').filter((p) => !/^\d+(\.\d+)*$/.test(p) && p !== 'latest' && p !== 'preview').join('-');
+}
+
+const LIMITED = new Set(ALL_CURRENT.filter((c) => c.limited).map((c) => c.line));
+
+/** True for every version of a line only some accounts can call (Claude Mythos). */
+export function isLimited(model: string): boolean {
+  return LIMITED.has(lineOf(model));
 }
 
 /** init({ models }) may name a model or its line. */

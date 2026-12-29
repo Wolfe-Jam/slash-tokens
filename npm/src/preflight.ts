@@ -1,8 +1,8 @@
-import { slash } from './slash.js';
+import { slash, calibrate } from './slash.js';
 import { getModel, MODELS, effectiveRate, type ModelInfo, isDeprecated } from './models.js';
 import { PROVIDER_MODELS, NOT_ROUTE_TARGETS } from './providers.js';
 import { shouldRoute } from './config.js';
-import { LINES, isAllowed, resolveModel, unknownModelMessage } from './lines.js';
+import { LINES, isAllowed, isLimited, resolveModel, unknownModelMessage } from './lines.js';
 
 export interface Alternative {
   model: string;
@@ -63,10 +63,11 @@ function buildAlternative(model: string, originalCost: number, tokens: number, i
  *     entries (e.g. given model='claude-opus', options[0]?.model CAN be 'grok-...').
  */
 export function preflight(content: string, model: string): PreflightResult {
-  const tokens = slash(content, model);
   const found = resolveModel(model);
   if (!found) throw new Error(unknownModelMessage(model));
   const { model: resolved, entry: info, estimated } = found;
+  const raw = slash(content);
+  const tokens = calibrate(raw, resolved);
 
   const cost = computeCost(tokens, info);
   const fits = estimated !== undefined || tokens <= info.context;
@@ -75,8 +76,9 @@ export function preflight(content: string, model: string): PreflightResult {
   const options: Alternative[] = estimated ? [] : Object.entries(MODELS)
     .filter(([m]) => m !== model && m !== resolved)
     .map(([m, v]): [string, ModelInfo] => [m, LINES[m] ? MODELS[LINES[m]] : v])
-    .filter(([, v]) => v.context >= tokens)
-    .map(([m, v]) => buildAlternative(m, cost, tokens, v))
+    .map(([m, v]) => ({ m, v, t: calibrate(raw, LINES[m] ?? m) })) // each model on its own count
+    .filter(({ v, t }) => v.context >= t)
+    .map(({ m, v, t }) => buildAlternative(m, cost, t, v))
     .filter(o => o.salvaged > 0)
     .sort((a, b) => a.cost - b.cost);
 
@@ -117,10 +119,11 @@ export function preflight(content: string, model: string): PreflightResult {
 export function preflightRoute(content: string, model: string): Alternative | null {
   if (!shouldRoute()) return null;
 
-  const tokens = slash(content, model);
   const found = resolveModel(model);
   if (!found || found.estimated) return null; // no checked price to compare with
   const { model: self, entry: info } = found;
+  const raw = slash(content);
+  const tokens = calibrate(raw, self);
 
   const providerModels = PROVIDER_MODELS[info.provider];
   if (!providerModels) return null;
@@ -132,14 +135,17 @@ export function preflightRoute(content: string, model: string): Alternative | nu
     if (m === self) continue;
     if (NOT_ROUTE_TARGETS.has(m)) continue;        // specialised: never a target
     if (LINES[m]) continue;                       // a plain name, listed under its version
+    if (isLimited(m)) continue;                   // not every account can call it
     if (!isAllowed(m)) continue;                  // user excluded this model
     if (isDeprecated(m)) continue;                // the provider no longer prices it
     const altInfo = getModel(m);
     if (!altInfo) continue;
-    if (tokens > altInfo.context) continue;       // doesn't fit
+    const altTokens = calibrate(raw, m);          // its own count: a long prompt can cross its higher rate
+    if (altTokens > altInfo.context) continue;    // doesn't fit
     if (altInfo.input >= info.input) continue;    // not cheaper
 
-    const alt = buildAlternative(m, originalCost, tokens, altInfo);
+    const alt = buildAlternative(m, originalCost, altTokens, altInfo);
+    if (alt.cost > originalCost) continue;        // more tokens can cost more at a lower list price
     // Tiny prompts round costs to the same value; break ties on the list price
     // so the genuinely cheaper model wins (gpt-5.6-sol → gpt-6-luna, not 5.4-nano).
     if (!cheapest || alt.cost < cheapest.cost ||

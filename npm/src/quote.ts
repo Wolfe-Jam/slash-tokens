@@ -3,7 +3,7 @@ import { CATALOG, type Tier } from './catalog.js';
 import { effectiveRate, isDeprecated } from './models.js';
 import { PROVIDER_MODELS, NOT_ROUTE_TARGETS } from './providers.js';
 import { shouldRoute } from './config.js';
-import { LINES, isAllowed, isCurrent, resolveModel, unknownModelMessage } from './lines.js';
+import { LINES, isAllowed, isCurrent, isLimited, resolveModel, unknownModelMessage } from './lines.js';
 
 export interface Message {
   role: string;
@@ -175,6 +175,8 @@ export function decide(task: Task, policy: Policy = {}): Decision {
     for (const m of PROVIDER_MODELS[requested.provider] ?? []) {
       if (m === requested.model || NOT_ROUTE_TARGETS.has(m) || LINES[m] || !isAllowed(m) || isDeprecated(m)) continue;
       if (CATALOG[m].tier < floor) continue;
+      // Limited access (Mythos): never moved to, and left only for a smaller tier the caller allows.
+      if (isLimited(m) || (isLimited(requested.model) && CATALOG[m].tier >= requested.tier)) continue;
       if (!policy.allowOlder && (!isCurrent(m) || (CATALOG[m].tier === requested.tier && CATALOG[m].gen < gen))) continue;
       const q = quote({ ...task, model: m });
       if (!ok(q) || q.cost.high >= requested.cost.high) continue;  // never raise the cost

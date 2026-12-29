@@ -228,8 +228,10 @@ export interface CurrentModel {
   line?: string;
   /** The catalog key it means today. */
   model: string;
-  /** The name works, but decide() never moves a job to it: previous-generation, or limited availability. */
+  /** Previous-generation: the name works, but decide() doesn't move a job to it. */
   nameOnly?: true;
+  /** Limited availability, the whole line: a job is never moved to it, nor off it to another line at the same tier. */
+  limited?: true;
 }
 
 /**
@@ -244,7 +246,7 @@ export interface CurrentModel {
 export const CURRENT: Record<string, CurrentModel[]> = {
   Anthropic: [
     { line: 'claude-fable', model: 'claude-fable-5.2' },
-    { line: 'claude-mythos', model: 'claude-mythos-5.2', nameOnly: true },
+    { line: 'claude-mythos', model: 'claude-mythos-5.2', limited: true },
     { line: 'claude-opus', model: 'claude-opus-5.6' },
     { line: 'claude-sonnet', model: 'claude-sonnet-5.6' },
     { line: 'claude-haiku', model: 'claude-haiku-5.5' },
