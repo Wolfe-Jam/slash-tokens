@@ -1,4 +1,4 @@
-import { slash } from './slash.js';
+import { slashPinned } from './slash.js';
 import { getModel, MODELS, canonicalModel, isDeprecated } from './models.js';
 import { shouldRoute, isModelAllowed } from './config.js';
 import { PROVIDER_MODELS, AUTO_ROUTE_TARGETS, NOT_ROUTE_TARGETS } from './providers.js';
@@ -204,7 +204,7 @@ export function patchFetch(): void {
           const rawModel = match.modelExtractor(body, url);
           const routingModel = normalizeModel(rawModel);   // decides routes (unchanged in 1.6.x)
           const originalModel = identifyModel(rawModel);   // prices the request it really names
-          const tokens = slash(content, originalModel);
+          const tokens = slashPinned(content, originalModel);
           const originalInfo = getModel(originalModel);
           const originalCost = originalInfo ? Math.round(((tokens / 1_000_000) * originalInfo.input) * 1_000_000) / 1_000_000 : 0;
           const fits = originalInfo ? tokens <= originalInfo.context : true;

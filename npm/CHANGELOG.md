@@ -8,7 +8,13 @@
   - **OpenAI:** GPT-6.3 Astra and GPT-6.2 Astra ($8/$40), GPT-6.2 Sol ($2/$10), GPT-6.1 Terra ($1/$5); over 272K input tokens, 2x input and 1.5x output.
   - **Google:** Gemini Carbon ($4/$20), Neon ($3/$15), Helium and Hydrogen ($1.50/$7.50).
 
+- **A new model never stops the job.** `quote()`, `decide()`, `hire()` and `preflight()` threw on a model they didn't list. One from a provider we price is now an estimate, at the highest rate in its line (or its provider when the line is new), marked with `estimated`. It runs as asked, and no saving is claimed. A provider we don't price still throws.
+- **`CURRENT`**: each provider's recommended models, in one place.
+- **A weekly check** that says when a provider lists a model we don't price.
+
 ### Changed
+- **Plain names mean the recommended model today, so their results change.** In `quote()`, `decide()`, `hire()`, `preflight()`, `preflightRoute()` and `slash()`, `claude-opus` was Opus 5 and is now Opus 5.6; `claude-sonnet` was Sonnet 5, now 5.6; `claude-haiku` was Haiku 4.5, now 5.5. `gpt-sol`, `gemini-flash`, `grok` and the other lines work too. Ask for a version (`claude-opus-5`) to stay on it. `MODELS`, `CATALOG` and `slash-tokens/auto` keep the versions they had.
+- **`decide()` and `hire()` move a job only to current models.** GPT-6.3 Astra at `floor: 2` goes to GPT-6.1 Terra, not GPT-5.4 mini; `allowOlder` lifts it. They never move a job to Mythos, which has limited availability.
 - **`decide()`, `hire()` and `preflightRoute()` can now pick these models.** Haiku 5.5 is Anthropic's cheapest, so `preflightRoute()` returns it where it returned `claude-haiku`, and Opus at `floor: 2` goes to Sonnet 5.6. `slash-tokens/auto` is unchanged: its targets stay frozen.
 - **Token counts for the new models are not measured yet.** Fable, Mythos, Opus and Sonnet carry the 2.05 factor of the earlier Claude models; the others use the same 2.05 as any unmeasured model, so their estimates run high.
 

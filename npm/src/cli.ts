@@ -146,6 +146,7 @@ async function runQuote(argv: string[]): Promise<number> {
     }
     const usd = (n: number) => `$${n.toFixed(6)}`;
     console.log(`${q.model} (${q.provider}, tier ${q.tier}) — prices as of ${q.asOf}`);
+    if (q.estimated) console.log(`Estimate: ${q.estimated}`);
     console.log(`  input   ${q.inputTokens} tokens`);
     console.log(`  output  ${q.outputTokens.min}–${q.outputTokens.max} tokens${q.outputAssumed ? ' (assumed ceiling; set --max-output)' : ''}`);
     console.log(`  cost    ${usd(q.cost.low)} – ${usd(q.cost.high)}${q.fits ? '' : '  (does not fit the context window)'}`);

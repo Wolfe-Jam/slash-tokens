@@ -152,7 +152,7 @@ describe('TIER 2: ENGINE — Pricing & Intelligence', () => {
     it('cost formula: (tokens / 1M) * input_rate', () => {
       const content = 'test';
       const check = preflight(content, 'claude-opus');
-      const expected = (check.tokens / 1_000_000) * 5.00;
+      const expected = (check.tokens / 1_000_000) * getModel(check.resolved)!.input;
       expect(Math.abs(check.cost - expected)).toBeLessThan(0.000001);
     });
   });
@@ -250,7 +250,7 @@ describe('TIER 3: AERO — Edge Cases', () => {
 
   describe('Unknown models', () => {
     it('throws on unknown model', () => {
-      expect(() => preflight('hello', 'gpt-99-turbo')).toThrow('Unknown model');
+      expect(() => preflight('hello', 'mistral-large')).toThrow('Unknown model');
     });
 
     it('error message includes available models', () => {
@@ -730,7 +730,7 @@ describe('TIER 1: BRAKE — preflightRoute same-provider invariant', () => {
   });
 
   it('1.6.6 ladder: older cheap models route to the newer, cheaper ones', () => {
-    expect(preflightRoute('hello', 'claude-haiku')!.model).toBe('claude-haiku-5.5');
+    expect(preflightRoute('hello', 'claude-haiku-4.5')!.model).toBe('claude-haiku-5.5');
     expect(preflightRoute('hello', 'gpt-5.6-luna')!.model).toBe('gpt-6-luna');
     expect(preflightRoute('hello', 'gpt-5.4-nano')!.model).toBe('gpt-6-luna');
     expect(preflightRoute('hello', 'gemini-3.5-flash-lite')!.model).toBe('gemini-3.1-flash-lite');
@@ -821,8 +821,8 @@ describe('TIER 1: BRAKE — preflightRoute same-provider invariant', () => {
     init({ models: ['claude-opus', 'claude-sonnet'] }); // claude-haiku excluded
     try {
       const route = preflightRoute('test prompt for routing check', 'claude-opus');
-      expect(route?.model).not.toBe('claude-haiku');
-      expect(route?.model).toBe('claude-sonnet'); // next-cheapest allowed option
+      expect(route?.model).not.toContain('claude-haiku');
+      expect(route?.model).toBe('claude-sonnet-5.6'); // next-cheapest allowed option
     } finally {
       init({ models: Object.keys(MODELS) }); // restore effectively-allow-all
     }
@@ -924,7 +924,7 @@ describe('1.6.6 — real API IDs and current models', () => {
     expect(getModel('gpt-6.1-terra')).toMatchObject({ longContextThreshold: 272_000, longContextInput: 2, longContextOutput: 7.5 });
   });
 
-  it('an unknown model still fails clearly (no silent family price)', () => {
-    expect(() => preflight('hello', 'claude-opus-9-9')).toThrow(/Unknown model/);
+  it('an unlisted version is a marked estimate (no silent family price)', () => {
+    expect(preflight('hello', 'claude-opus-9-9').estimated).toContain('claude-opus-9-9');
   });
 });

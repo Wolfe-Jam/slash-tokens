@@ -106,7 +106,9 @@ const receipt = reconcile(d.chosen, response.usage, { baseline: 'claude-opus-5' 
 
 - **Tiers** are each vendor's own line: 1 small · 2 mid · 3 flagship · 4 frontier. A floor compares models within one provider only. The default floor is the requested model's own tier.
 - **`decide()` never raises the bill**: a substitute always costs less than the model you asked for, and it stays with the same provider.
-- **No older generation by default**: a tier is the vendor's product line, not its generation, so `decide()` only swaps to the same generation or newer (Opus 4.8 → 5.6 yes, Gemini 3.8 Flash → 2.5 Flash no). `{ allowOlder: true }` lifts it.
+- **Ask for a line or a version**: `claude-opus`, `gpt-sol` or `gemini-flash` means the provider's recommended model today; `claude-opus-5` stays Opus 5. The current list is `CURRENT`.
+- **A new model never stops the job**: one we don't list yet is priced at the highest rate in its line (or its provider), and the quote says so in `estimated`. It runs as asked, and no saving is claimed. The real price can still be higher.
+- **Only current models by default**: `decide()` moves a job only to models the provider recommends today (Opus 4.8 → 5.6 yes, GPT-6.3 Astra → GPT-5.4 mini no). `{ allowOlder: true }` lifts it.
 - **`reconcile()`** reads OpenAI-style usage (OpenAI, xAI, Nebius, any OpenAI-compatible API) and Anthropic-style usage. `underReported` flags the one thing Slash must never do.
 
 ## Hire the agent
@@ -143,7 +145,7 @@ Safe pre-check, not a perfect count. Pre-call, you only need go/no-go.
 
 ## Models
 
-Prices as of 2026-12-28, checked against each provider's pricing page. Real API IDs work as written (`claude-opus-4-7`, `claude-sonnet-4-5-20250929`). Generic aliases (`claude-opus`, `gpt-5.4`, `grok-4.20`, …) still resolve. `listModels()` has the full list. Don't see yours? [Open an issue.](https://github.com/Wolfe-Jam/slash-tokens/issues)
+Prices as of 2026-12-28, checked against each provider's pricing page. Real API IDs work as written (`claude-opus-4-7`, `claude-sonnet-4-5-20250929`). A plain name (`claude-opus`, `gpt-sol`) means the recommended model today; in `MODELS`, `claude-opus`, `claude-sonnet` and `claude-haiku` stay the versions `slash-tokens/auto` uses. `listModels()` has the full list. Don't see yours? [Open an issue.](https://github.com/Wolfe-Jam/slash-tokens/issues)
 
 | Model | $/M input | $/M output | Context |
 |---|---|---|---|

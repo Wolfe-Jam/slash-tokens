@@ -222,3 +222,56 @@ export const API_ALIASES: Record<string, string> = {
   'nvidia/nemotron-3_5-lightning': 'nemotron-3.5-lightning',
   'nvidia/nvidia-nemotron-3-nano-30b-a3b': 'nemotron-3-nano',
 };
+
+export interface CurrentModel {
+  /** The plain name people can ask for: `claude-opus`, `gpt-sol`. */
+  line?: string;
+  /** The catalog key it means today. */
+  model: string;
+  /** The name works, but decide() never moves a job to it: previous-generation, or limited availability. */
+  nameOnly?: true;
+}
+
+/**
+ * The models each provider recommends today — the one place a launch changes.
+ * Add the model's price to CATALOG, then point its line here.
+ *
+ * quote(), decide(), hire(), preflight() and preflightRoute() read a plain
+ * name through this table. MODELS and CATALOG do not: there `claude-opus`,
+ * `claude-sonnet` and `claude-haiku` stay the pinned versions
+ * `slash-tokens/auto` and the hosted proxy send and price live calls as.
+ */
+export const CURRENT: Record<string, CurrentModel[]> = {
+  Anthropic: [
+    { line: 'claude-fable', model: 'claude-fable-5.2' },
+    { line: 'claude-mythos', model: 'claude-mythos-5.2', nameOnly: true },
+    { line: 'claude-opus', model: 'claude-opus-5.6' },
+    { line: 'claude-sonnet', model: 'claude-sonnet-5.6' },
+    { line: 'claude-haiku', model: 'claude-haiku-5.5' },
+  ],
+  OpenAI: [
+    { line: 'gpt-astra', model: 'gpt-6.3-astra' },
+    { line: 'gpt-sol', model: 'gpt-6.2-sol' },
+    { line: 'gpt-terra', model: 'gpt-6.1-terra' },
+    { line: 'gpt-luna', model: 'gpt-6-luna' },
+  ],
+  Google: [
+    { line: 'gemini-carbon', model: 'gemini-4-carbon' },
+    { line: 'gemini-neon', model: 'gemini-4-neon' },
+    { line: 'gemini-helium', model: 'gemini-helium' },
+    { line: 'gemini-hydrogen', model: 'gemini-4-hydrogen' },
+    { line: 'gemini-flash-lite', model: 'gemini-3.5-flash-lite' },
+    { model: 'gemini-3.1-flash-lite' }, // still stable, and Google's lowest price
+    { line: 'gemini-flash', model: 'gemini-3.8-flash', nameOnly: true },
+    { line: 'gemini-pro', model: 'gemini-3.1-pro-preview', nameOnly: true },
+  ],
+  xAI: [
+    { line: 'grok', model: 'grok-4.7' },
+    { model: 'grok-4.3' }, // xAI's lower-priced model; nothing newer at its tier
+  ],
+  Nebius: [
+    { line: 'nemotron-ultra', model: 'nemotron-3-ultra' },
+    { line: 'nemotron-lightning', model: 'nemotron-3.5-lightning' },
+    { line: 'nemotron-nano', model: 'nemotron-3-nano' },
+  ],
+};

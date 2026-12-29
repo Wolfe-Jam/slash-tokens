@@ -4,6 +4,9 @@ name: Price freshness
 # handled before it lands. Fails when a price is over 30 days old or a known
 # change is within 14 days (scripts/check-freshness.ts). Independent of
 # mcpaas.live, so it runs even when the integration job skips.
+#
+# A second job says when a provider lists a model we don't price yet
+# (scripts/check-new-models.ts). Neither job blocks a release.
 
 on:
   schedule:
@@ -23,3 +26,16 @@ jobs:
         with:
           bun-version: latest
       - run: bun scripts/check-freshness.ts
+
+  new-models:
+    name: No unlisted models
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: npm
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun scripts/check-new-models.ts

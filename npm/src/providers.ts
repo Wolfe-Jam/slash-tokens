@@ -1,4 +1,5 @@
 import { canonicalModel } from './models.js';
+import { CATALOG } from './catalog.js';
 /**
  * Provider groups — single source of truth.
  *
@@ -37,6 +38,13 @@ export const PROVIDER_MODELS: Record<string, string[]> = {
   // Lightning is listed first (larger context), so it wins the tie.
   Nebius: ['nemotron-3-ultra', 'nemotron-3-super', 'nemotron-3.5-lightning', 'nemotron-3-nano'],
 };
+
+// A catalog entry not placed above joins the end of its provider's group, so a
+// new model needs no line here.
+for (const [model, { provider }] of Object.entries(CATALOG)) {
+  const group = (PROVIDER_MODELS[provider] ??= []);
+  if (!group.includes(model)) group.push(model);
+}
 
 /**
  * Priced and grouped, but never a routing TARGET: specialised models a general

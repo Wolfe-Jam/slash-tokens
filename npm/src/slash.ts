@@ -1,5 +1,6 @@
 import { getInstance, writeToMemory, ensureCapacity, WASM_INPUT_OFFSET } from './wasm.js';
 import { canonicalModel } from './models.js';
+import { LINES } from './lines.js';
 
 /**
  * Per-model calibration factors.
@@ -179,6 +180,11 @@ const DEFAULT_UNKNOWN_MODEL_FACTOR = 2.05;
  * Optional model parameter applies per-model calibration.
  */
 export function slash(content: string, model?: string): number {
+  return slashPinned(content, model && (LINES[model.trim().toLowerCase()] ?? model));
+}
+
+/** slash() without line names: `claude-haiku` is the version slash-tokens/auto calls. */
+export function slashPinned(content: string, model?: string): number {
   if (!content) return 0;
   const len = writeToMemory(content);
   const instance = getInstance();

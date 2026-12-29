@@ -1,7 +1,8 @@
 import { slash } from './slash.js';
-import { getModel, MODELS, effectiveRate, type ModelInfo, canonicalModel, isDeprecated } from './models.js';
-import { PROVIDER_MODELS, providerOf, NOT_ROUTE_TARGETS } from './providers.js';
-import { shouldRoute, isModelAllowed } from './config.js';
+import { getModel, MODELS, effectiveRate, type ModelInfo, isDeprecated } from './models.js';
+import { PROVIDER_MODELS, NOT_ROUTE_TARGETS } from './providers.js';
+import { shouldRoute } from './config.js';
+import { LINES, isAllowed, resolveModel, unknownModelMessage } from './lines.js';
 
 export interface Alternative {
   model: string;
@@ -18,6 +19,10 @@ export interface PreflightResult {
   context: number;
   utilization: number;
   options: Alternative[];
+  /** The model priced: a plain name (`claude-opus`) resolves to the recommended one. */
+  resolved: string;
+  /** Set when the model isn't in the price table: the cost is an estimate, and no options are compared. */
+  estimated?: string;
 }
 
 /**
@@ -59,26 +64,23 @@ function buildAlternative(model: string, originalCost: number, tokens: number, i
  */
 export function preflight(content: string, model: string): PreflightResult {
   const tokens = slash(content, model);
-  const info = getModel(model);
-
-  if (!info) {
-    throw new Error(
-      `Unknown model: "${model}". Available: ${Object.keys(MODELS).join(', ')}`
-    );
-  }
+  const found = resolveModel(model);
+  if (!found) throw new Error(unknownModelMessage(model));
+  const { model: resolved, entry: info, estimated } = found;
 
   const cost = computeCost(tokens, info);
-  const fits = tokens <= info.context;
+  const fits = estimated !== undefined || tokens <= info.context;
   const utilization = Math.round((tokens / info.context) * 10000) / 10000;
 
-  const options: Alternative[] = Object.entries(MODELS)
-    .filter(([m]) => m !== model)
+  const options: Alternative[] = estimated ? [] : Object.entries(MODELS)
+    .filter(([m]) => m !== model && m !== resolved)
+    .map(([m, v]): [string, ModelInfo] => [m, LINES[m] ? MODELS[LINES[m]] : v])
     .filter(([, v]) => v.context >= tokens)
     .map(([m, v]) => buildAlternative(m, cost, tokens, v))
     .filter(o => o.salvaged > 0)
     .sort((a, b) => a.cost - b.cost);
 
-  return { tokens, cost, fits, model, context: info.context, utilization, options };
+  return { tokens, cost, fits, model, context: info.context, utilization, options, resolved, ...(estimated && { estimated }) };
 }
 
 /**
@@ -116,23 +118,21 @@ export function preflightRoute(content: string, model: string): Alternative | nu
   if (!shouldRoute()) return null;
 
   const tokens = slash(content, model);
-  const info = getModel(model);
-  if (!info) return null;
+  const found = resolveModel(model);
+  if (!found || found.estimated) return null; // no checked price to compare with
+  const { model: self, entry: info } = found;
 
-  const provider = providerOf(model);
-  if (!provider) return null;
-
-  const providerModels = PROVIDER_MODELS[provider];
+  const providerModels = PROVIDER_MODELS[info.provider];
   if (!providerModels) return null;
 
   const originalCost = computeCost(tokens, info);
 
   let cheapest: Alternative | null = null;
-  const self = canonicalModel(model);
   for (const m of providerModels) {
     if (m === self) continue;
     if (NOT_ROUTE_TARGETS.has(m)) continue;        // specialised: never a target
-    if (!isModelAllowed(m)) continue;             // user excluded this model
+    if (LINES[m]) continue;                       // a plain name, listed under its version
+    if (!isAllowed(m)) continue;                  // user excluded this model
     if (isDeprecated(m)) continue;                // the provider no longer prices it
     const altInfo = getModel(m);
     if (!altInfo) continue;
