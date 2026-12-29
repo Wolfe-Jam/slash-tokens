@@ -76,9 +76,9 @@ const GEMINI_PRO = {
   longContextThreshold: 200_000, longContextInput: 4.00, longContextOutput: 18.00,
 };
 const GEMINI_FLASH = { input: 0.30, output: 2.50, context: 1_048_576 };
-// Gemini 3.6–3.8 Flash: launch price through 2026-12-31; Google lists $1.50/$7.50
-// from 2027-01-01. priceUntil makes the freshness check fail before then.
-const GEMINI_FLASH_3X = { input: 0.75, output: 3.75, context: 1_048_576, priceUntil: '2026-12-31' };
+// Gemini 3.6–3.8 Flash: Google's price from 2027-01-01, as its page lists it on
+// 2026-12-28. The launch price, $0.75/$3.75, ends on 2026-12-31.
+const GEMINI_FLASH_3X = { input: 1.50, output: 7.50, context: 1_048_576 };
 const GEMINI_35_FLASH = { input: 1.50, output: 9.00, context: 1_000_000 }; // deprecated, last checked 2026-10-07
 const GEMINI_31_FLASH_LITE = { input: 0.25, output: 1.50, context: 1_048_576 };
 const GROK_BUILD = {
@@ -92,11 +92,8 @@ const OPENAI_LONG = 272_000;
 const GPT_6_ASTRA = { input: 10.00, output: 50.00, context: 1_050_000, longContextThreshold: OPENAI_LONG, longContextInput: 20.00, longContextOutput: 75.00 };
 const GPT_6_SOL = { input: 2.00, output: 10.00, context: 1_050_000, longContextThreshold: OPENAI_LONG, longContextInput: 4.00, longContextOutput: 15.00 };
 const GPT_6_LUNA = { input: 0.10, output: 0.50, context: 1_050_000, longContextThreshold: OPENAI_LONG, longContextInput: 0.20, longContextOutput: 0.75 };
-// GPT-5.6 Sol: the pricing page said "promotional pricing is available until
-// November 30, 2026". Re-checked 2026-12-01: the page still lists $4.00 / $20.00
-// and names no later price, so the listed price stands, with its own asOf.
-const GPT_SOL = { input: 4.00, output: 20.00, context: 1_050_000, longContextThreshold: OPENAI_LONG, longContextInput: 8.00, longContextOutput: 30.00 };
-const ASOF_GPT_SOL = '2026-12-01';
+// GPT-5.6 Sol: the $4/$20 promotion is over; the page lists $5/$30 (2026-12-28).
+const GPT_SOL = { input: 5.00, output: 30.00, context: 1_050_000, longContextThreshold: OPENAI_LONG, longContextInput: 10.00, longContextOutput: 45.00 };
 const GPT_TERRA = { input: 2.00, output: 12.00, context: 1_050_000, longContextThreshold: OPENAI_LONG, longContextInput: 4.00, longContextOutput: 18.00 };
 const GPT_LUNA = { input: 0.20, output: 1.20, context: 1_050_000, longContextThreshold: OPENAI_LONG, longContextInput: 0.40, longContextOutput: 1.80 };
 const GPT_54 = { input: 2.50, output: 15.00, context: 1_050_000, longContextThreshold: OPENAI_LONG, longContextInput: 5.00, longContextOutput: 22.50 };
@@ -109,13 +106,13 @@ const NEMOTRON_SUPER = { input: 0.30, output: 0.90, context: 262_144 };
 const NEMOTRON_NANO = { input: 0.06, output: 0.24, context: 262_144 };
 const NEMOTRON_LIGHTNING = { input: 0.06, output: 0.24, context: 1_048_576 };
 
-// Prices as of 2026-11-20 — first-party pages:
+// Prices as of 2026-12-28 — first-party pages:
 //   platform.claude.com/docs/en/about-claude/pricing (+ models/overview for context)
 //   developers.openai.com/api/docs/pricing (+ api/docs/models/<id>)
 //   docs.x.ai/developers/pricing (+ developers/models)
 //   aistudio.google.com/docs/pricing (ai.google.dev/gemini-api/docs/pricing redirects there)
 //   nebius.com/services/token-factory/models/nvidia-nemotron-models-inference
-const ASOF = '2026-11-20';
+const ASOF = '2026-12-28';
 // The last check of an entry the provider no longer prices (see `deprecated`).
 const ASOF_PREV = '2026-10-07';
 const ASOF_PREV_NEBIUS = '2026-10-08';
@@ -124,9 +121,12 @@ function e(provider: string, tier: Tier, price: Price, gen: number): CatalogEntr
   return { provider, tier, gen, asOf: ASOF, ...price };
 }
 
-/** An entry the provider no longer prices: last checked price, kept with its date. */
-function retired(entry: CatalogEntry, reason: string): CatalogEntry {
-  return { ...entry, asOf: entry.provider === 'Nebius' ? ASOF_PREV_NEBIUS : ASOF_PREV, deprecated: reason };
+/**
+ * An entry the provider no longer prices: last checked price, kept with its date.
+ * `checked` is that date when the provider names the model it now bills instead.
+ */
+function retired(entry: CatalogEntry, reason: string, checked?: string): CatalogEntry {
+  return { ...entry, asOf: checked ?? (entry.provider === 'Nebius' ? ASOF_PREV_NEBIUS : ASOF_PREV), deprecated: reason };
 }
 
 // Order is kept from the 1.6.6 MODELS table (new entries appended), so
@@ -163,18 +163,18 @@ export const CATALOG: Record<string, CatalogEntry> = {
   'gemini-3.1-pro':         retired(e('Google', 3, GEMINI_PRO, 3.1), 'not a Google model ID; Google lists gemini-3.1-pro-preview only (2026-11-20)'),
   'gemini-3.1-pro-preview': e('Google', 3, GEMINI_PRO, 3.1),
   'gemini-3.8-flash':       e('Google', 2, GEMINI_FLASH_3X, 3.8),
-  'gemini-3.7-flash':       retired(e('Google', 2, GEMINI_FLASH_3X, 3.7), 'deprecated 2026-10-08; Google routes it to gemini-3.8-flash'),
+  'gemini-3.7-flash':       retired(e('Google', 2, GEMINI_FLASH_3X, 3.7), 'deprecated 2026-10-08; Google routes it to gemini-3.8-flash', ASOF),
   'gemini-3.6-flash':       e('Google', 2, GEMINI_FLASH_3X, 3.6),
   'gemini-3.5-flash':       retired(e('Google', 2, GEMINI_35_FLASH, 3.5), 'deprecated; Google routes it to gemini-3.6-flash'),
   'gemini-3.1-flash-lite':  e('Google', 1, GEMINI_31_FLASH_LITE, 3.1),
   'gemini-3.5-flash-lite':  e('Google', 1, GEMINI_FLASH, 3.5),
-  'gemini-2.5-flash':       e('Google', 2, GEMINI_FLASH, 2.5),
+  'gemini-2.5-flash':       retired(e('Google', 2, GEMINI_FLASH, 2.5), 'deprecated; Google routes it to gemini-3.5-flash-lite, at its rates', ASOF),
   // OpenAI — live 5.6 ladder + GPT-6. 5.4 family kept as aliases (old prices).
   'gpt-6-astra':       e('OpenAI', 4, GPT_6_ASTRA, 6),
   'gpt-6.1-sol':       e('OpenAI', 3, GPT_6_SOL, 6.1),
   'gpt-6-sol':         e('OpenAI', 3, GPT_6_SOL, 6),
   'gpt-6-luna':        e('OpenAI', 1, GPT_6_LUNA, 6),
-  'gpt-5.6-sol':       { ...e('OpenAI', 3, GPT_SOL, 5.6), asOf: ASOF_GPT_SOL },
+  'gpt-5.6-sol':       e('OpenAI', 3, GPT_SOL, 5.6),
   'gpt-5.6-terra':     e('OpenAI', 2, GPT_TERRA, 5.6),
   'gpt-5.6-luna':      e('OpenAI', 1, GPT_LUNA, 5.6),
   'gpt-5.4':           e('OpenAI', 3, GPT_54, 5.4),
