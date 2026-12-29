@@ -147,7 +147,7 @@ describe('TIER 3: AERO — hire().run()', () => {
     await agent.run({ input: prompt, model: 'claude-opus-5.5', maxOutputTokens: 500, floor: 3, call: fakeCall(seen) });
     await agent.run({ input: prompt, model: 'claude-opus-5.5', maxOutputTokens: 500, floor: 2, call: fakeCall(seen) });
     await agent.run({ input: prompt, model: 'claude-opus-5.5', maxOutputTokens: 500, call: fakeCall(seen) });
-    expect(seen).toEqual(['claude-opus-5.5', 'claude-sonnet-5.5', 'claude-haiku']);
+    expect(seen).toEqual(['claude-opus-5.5', 'claude-sonnet-5.6', 'claude-haiku-5.5']);
   });
 
   it("the client is told the output cap, so the bill can't pass the quote", async () => {

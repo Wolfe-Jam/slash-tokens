@@ -136,7 +136,7 @@ describe('TIER 3: AERO — decide()', () => {
   it('default floor = the requested tier: a cheaper same-tier model wins', () => {
     const d = decide({ ...task, model: 'claude-opus-4.8' });
     expect(d.action).toBe('downgrade');
-    expect(d.chosen?.model).toBe('claude-opus-5.5');
+    expect(d.chosen?.model).toBe('claude-opus-5.6');
     expect(d.chosen?.tier).toBe(3);
     expect(d.saved).toBeCloseTo(d.requested.cost.high - d.chosen!.cost.high, 6);
   });
@@ -163,7 +163,7 @@ describe('TIER 3: AERO — decide()', () => {
   it('floor 2 stops at the mid tier (Opus → Sonnet)', () => {
     const d = decide({ ...task, model: 'claude-opus-5.5' }, { floor: 2 });
     expect(d.action).toBe('downgrade');
-    expect(d.chosen?.model).toBe('claude-sonnet-5.5');
+    expect(d.chosen?.model).toBe('claude-sonnet-5.6');
   });
 
   it('a budget the requested model breaks forces a cheaper model', () => {
@@ -182,8 +182,8 @@ describe('TIER 3: AERO — decide()', () => {
   });
 
   it('never raises the bill: a model that does not fit is blocked, not upgraded', () => {
-    // Haiku (200K) is Anthropic's cheapest; every model that fits costs more.
-    const d = decide({ input: 'x', model: 'claude-haiku-4.5', maxOutputTokens: 300_000 }, { floor: 1 });
+    // Luna (1.05M) is OpenAI's cheapest, and no OpenAI model has a larger window.
+    const d = decide({ input: 'x', model: 'gpt-6-luna', maxOutputTokens: 1_100_000 }, { floor: 1 });
     expect(d.action).toBe('block');
     expect(d.reason).toContain("can't fit");
   });
@@ -211,8 +211,8 @@ describe('TIER 3: AERO — decide()', () => {
     expect(older.chosen?.model).toBe('gemini-3.1-flash-lite');
   });
 
-  it('a newer generation is always fair game (Opus 4.8 → 5.5, GPT-5.6 Sol → GPT-6 Luna, Ultra → Lightning)', () => {
-    expect(decide({ ...task, model: 'claude-opus-4.8' }).chosen?.model).toBe('claude-opus-5.5');
+  it('a newer generation is always fair game (Opus 4.8 → 5.6, GPT-5.6 Sol → GPT-6 Luna, Ultra → Lightning)', () => {
+    expect(decide({ ...task, model: 'claude-opus-4.8' }).chosen?.model).toBe('claude-opus-5.6');
     expect(decide({ ...task, model: 'gpt-5.6-sol' }, { floor: 1 }).chosen?.model).toBe('gpt-6-luna');
     expect(decide({ ...task, model: 'nemotron-3-ultra' }, { floor: 1 }).chosen?.model).toBe('nemotron-3.5-lightning');
   });

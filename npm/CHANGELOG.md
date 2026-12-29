@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Added
+- **13 newer models**, prices and context windows from the providers' own pages on 2026-12-28:
+  - **Claude:** Fable 5.2 and Mythos 5.2 ($8/$40), Opus 5.6 ($4/$20), Sonnet 5.6 ($2/$10), Haiku 5.5 ($0.10/$0.50; $0.50/$2.50 when the prompt is over 100K tokens).
+  - **OpenAI:** GPT-6.3 Astra and GPT-6.2 Astra ($8/$40), GPT-6.2 Sol ($2/$10), GPT-6.1 Terra ($1/$5); over 272K input tokens, 2x input and 1.5x output.
+  - **Google:** Gemini Carbon ($4/$20), Neon ($3/$15), Helium and Hydrogen ($1.50/$7.50).
+
+### Changed
+- **`decide()`, `hire()` and `preflightRoute()` can now pick these models.** Haiku 5.5 is Anthropic's cheapest, so `preflightRoute()` returns it where it returned `claude-haiku`, and Opus at `floor: 2` goes to Sonnet 5.6. `slash-tokens/auto` is unchanged: its targets stay frozen.
+- **Token counts for the new models are not measured yet.** Fable, Mythos, Opus and Sonnet carry the 2.05 factor of the earlier Claude models; the others use the same 2.05 as any unmeasured model, so their estimates run high.
+
 ### Fixed
 - **Every price re-checked against the providers' own pages on 2026-12-28.** Changed:
   - **GPT-5.6 Sol:** $4/$20 → $5/$30 ($10/$45 over 272K input tokens). OpenAI's promotion has ended.
@@ -12,7 +22,7 @@
 - **A link to x.ai in text is no longer a Grok call.** The Grok rule matched `x.ai/api` anywhere, so a pricing table citing `https://x.ai/api#pricing` counted 11 calls in firecrawl. It now matches the API host `api.x.ai`.
 - **Example code is skipped like test code** (`examples/`, `example/`; `--include-tests` counts it). Demo scripts are not production traffic; firecrawl has about 30 call sites in `examples/`.
 - **A deprecated model is never a route target.** `decide()`, `preflightRoute()` and `slash-tokens/auto` skip catalog entries marked `deprecated`, so a price change can't move a call onto a model the provider no longer prices (`/auto`'s frozen 1.6.5 targets include `gemini-3.1-pro`). Before, they skipped them only because those models cost more. Asking for one by name still works, and `decide()`'s reason now ends with "<model> is deprecated (<why>)".
-- This includes `nemotron-3-super` (its price can't be read on a Nebius page): Nemotron Ultra with `floor: 2` now stays on Ultra instead of downgrading to Super. The README's `hire()` example now uses Claude (Opus 5.5 → Sonnet 5.5 at `floor: 2`).
+- This includes `nemotron-3-super` (its price can't be read on a Nebius page): Nemotron Ultra with `floor: 2` now stays on Ultra instead of downgrading to Super. The README's `hire()` example now uses Claude (Opus 5.6 → Sonnet 5.6 at `floor: 2`).
 
 ## [1.8.2] — The Merge Gate Edition
 

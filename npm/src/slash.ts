@@ -95,6 +95,11 @@ import { canonicalModel } from './models.js';
  *             (api-response JSON) on the 29-sample corpus needs >= 1.208;
  *             1.30 leaves 7.6% headroom, in the band used everywhere else.
  *
+ * claude-fable-5.2 / -mythos-5.2 / -opus-5.6 / -sonnet-5.6: 2.05 — added
+ *             2026-12-28, factor CARRIED from the earlier Claude models, not
+ *             measured. claude-haiku-5.5, the GPT-6 line and Gemini 4 are left
+ *             out on purpose: they get DEFAULT_UNKNOWN_MODEL_FACTOR until measured.
+ *
  * All four providers (Claude, Gemini, Grok, GPT) are now verified against
  * the same 29-sample corpus (expanded 2026-08-23 from the original 9,
  * which was mostly slash-tokens' own code/docs — not representative
@@ -104,15 +109,19 @@ import { canonicalModel } from './models.js';
  * Slash must NEVER under-report. Over-reporting is safe (go/no-go only).
  */
 const CALIBRATION: Record<string, number> = {
+  'claude-fable-5.2': 2.05,
+  'claude-mythos-5.2': 2.05,
   'claude-fable-5.1': 2.05,
   'claude-fable-5':   2.05,
   'claude-mythos-5.1': 2.05,
   'claude-mythos-5':  2.05,
+  'claude-opus-5.6':  2.05,
   'claude-opus-5.5':  2.05,
   'claude-opus-5':    2.05,
   'claude-opus-4.8':  2.05,
   'claude-opus-4.6':  2.05,
   'claude-opus-4.5':  2.05,
+  'claude-sonnet-5.6': 2.05,
   'claude-sonnet-5.5': 2.05,
   'claude-sonnet-4.6': 2.05,
   'claude-sonnet-4.5': 2.05,

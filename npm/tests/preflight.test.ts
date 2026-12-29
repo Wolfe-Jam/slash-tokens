@@ -720,8 +720,8 @@ describe('TIER 1: BRAKE — preflightRoute same-provider invariant', () => {
   });
 
   it('preflightRoute returns null when model has no cheaper same-provider option', () => {
-    // Haiku is the cheapest Anthropic model — no cheaper same-provider option exists
-    expect(preflightRoute('hello', 'claude-haiku')).toBeNull();
+    // Haiku 5.5 ($0.10) is the cheapest Anthropic model
+    expect(preflightRoute('hello', 'claude-haiku-5.5')).toBeNull();
     // GPT-6 Luna ($0.10) is the cheapest OpenAI model since 2026-10 (1.6.6)
     expect(preflightRoute('hello', 'gpt-6-luna')).toBeNull();
     expect(preflightRoute('hello', 'grok-4.3')).toBeNull();
@@ -730,6 +730,7 @@ describe('TIER 1: BRAKE — preflightRoute same-provider invariant', () => {
   });
 
   it('1.6.6 ladder: older cheap models route to the newer, cheaper ones', () => {
+    expect(preflightRoute('hello', 'claude-haiku')!.model).toBe('claude-haiku-5.5');
     expect(preflightRoute('hello', 'gpt-5.6-luna')!.model).toBe('gpt-6-luna');
     expect(preflightRoute('hello', 'gpt-5.4-nano')!.model).toBe('gpt-6-luna');
     expect(preflightRoute('hello', 'gemini-3.5-flash-lite')!.model).toBe('gemini-3.1-flash-lite');
@@ -787,13 +788,13 @@ describe('TIER 1: BRAKE — preflightRoute same-provider invariant', () => {
     const content = 'test prompt for routing check';
     const route = preflightRoute(content, 'claude-opus');
     expect(route).not.toBeNull();
-    expect(route!.model).toBe('claude-haiku'); // cheapest same-provider alternative
+    expect(route!.model).toBe('claude-haiku-5.5'); // cheapest same-provider alternative
 
     // preflight.ts's computeCost() uses input-token price ONLY (output is
     // not known at preflight time) — confirmed by reading the source
     // before trusting this assertion, not assumed.
     const groundTruthTokens = slash(content, 'claude-opus');
-    const haikuInfo = getModel('claude-haiku')!;
+    const haikuInfo = getModel('claude-haiku-5.5')!;
     const expectedCost = Math.round(((groundTruthTokens / 1_000_000) * haikuInfo.input) * 1_000_000) / 1_000_000;
     expect(route!.cost).toBeCloseTo(expectedCost, 6);
   });
@@ -856,7 +857,7 @@ describe('TIER 1: BRAKE — preflightRoute same-provider invariant', () => {
       const route = preflightRoute(big, model);
       if (route) expect(MODELS[route.model].context).toBeGreaterThanOrEqual(slash(big, model));
     }
-  });
+  }, 30_000);  // counts a 2 MB prompt twice for every model
 
   it('intercept.ts uses the shared PROVIDER_MODELS, not its own copy', async () => {
     const { readFileSync } = await import('fs');
@@ -906,6 +907,21 @@ describe('1.6.6 — real API IDs and current models', () => {
     expect([getModel('grok-4.7')!.input, getModel('grok-4.7')!.output]).toEqual([2, 6]);
     expect([getModel('gemini-3.8-flash')!.input, getModel('gemini-3.8-flash')!.output]).toEqual([1.5, 7.5]);
     expect([getModel('gpt-5.6-sol')!.input, getModel('gpt-5.6-sol')!.output]).toEqual([5, 30]);
+  });
+
+  it('the models added 2026-12-28 match the provider pages, by their real API IDs', async () => {
+    const { getModel } = await import('../src/models');
+    const pages: [id: string, input: number, output: number, context: number][] = [
+      ['claude-fable-5-2', 8, 40, 1_000_000], ['claude-mythos-5-2', 8, 40, 1_000_000],
+      ['claude-opus-5-6', 4, 20, 1_000_000], ['claude-sonnet-5-6', 2, 10, 1_000_000], ['claude-haiku-5-5', 0.1, 0.5, 1_000_000],
+      ['gpt-6.3-astra', 8, 40, 1_050_000], ['gpt-6.2-astra', 8, 40, 1_050_000], ['gpt-6.2-sol', 2, 10, 1_050_000], ['gpt-6.1-terra', 1, 5, 1_050_000],
+      ['gemini-4-carbon', 4, 20, 1_048_576], ['gemini-4-neon', 3, 15, 1_048_576], ['gemini-helium', 1.5, 7.5, 1_048_576], ['gemini-4-hydrogen', 1.5, 7.5, 1_048_576],
+    ];
+    for (const [id, input, output, context] of pages) expect([id, getModel(id)]).toMatchObject([id, { input, output, context }]);
+    // Long-prompt rates: Haiku 5.5 over 100K, the GPT-6 line over 272K.
+    expect(getModel('claude-haiku-5-5')).toMatchObject({ longContextThreshold: 100_000, longContextInput: 0.5, longContextOutput: 2.5 });
+    expect(getModel('gpt-6.3-astra')).toMatchObject({ longContextThreshold: 272_000, longContextInput: 16, longContextOutput: 60 });
+    expect(getModel('gpt-6.1-terra')).toMatchObject({ longContextThreshold: 272_000, longContextInput: 2, longContextOutput: 7.5 });
   });
 
   it('an unknown model still fails clearly (no silent family price)', () => {
