@@ -6,7 +6,7 @@
  * (models.ts) and the quote / decide policy (quote.ts) both read from here.
  *
  * Tiers are the vendor's own line position, not a benchmark:
- *   4 frontier — the vendor's top line above its flagship (Fable/Mythos, GPT-6 Astra)
+ *   4 frontier — the vendor's top line above its flagship (Fable/Mythos, GPT-6 Astra, Gemini Carbon)
  *   3 flagship — Opus, Sol, Grok 4.5+, Gemini Pro, Nemotron Ultra, GPT-5.4
  *   2 mid      — Sonnet, Terra, Grok 4.3, Gemini Flash, Nemotron Super, GPT-5.4 mini
  *   1 small    — Haiku, Luna, Flash-Lite, GPT-5.4 nano, Nemotron Nano / Lightning
@@ -58,10 +58,16 @@ type Price = Pick<CatalogEntry, 'input' | 'output' | 'context' | 'longContextThr
 const OPUS = { input: 5.00, output: 25.00, context: 1_000_000 };
 const OPUS_45 = { input: 5.00, output: 25.00, context: 200_000 };
 const OPUS_55 = { input: 4.00, output: 20.00, context: 1_000_000 };
+const FABLE_52 = { input: 8.00, output: 40.00, context: 1_000_000 };
 const FABLE = { input: 10.00, output: 50.00, context: 1_000_000 };
 const SONNET_4X = { input: 3.00, output: 15.00, context: 1_000_000 };
 const SONNET_45 = { input: 3.00, output: 15.00, context: 200_000 };
 const SONNET = { input: 2.00, output: 10.00, context: 1_000_000 };
+// Haiku 5.5: a prompt over 100K tokens is billed at 5x, for the whole request.
+const HAIKU_55 = {
+  input: 0.10, output: 0.50, context: 1_000_000,
+  longContextThreshold: 100_000, longContextInput: 0.50, longContextOutput: 2.50,
+};
 const HAIKU = { input: 1.00, output: 5.00, context: 200_000 };
 const GROK_46 = {
   input: 2.00, output: 6.00, context: 500_000,
@@ -75,6 +81,9 @@ const GEMINI_PRO = {
   input: 2.00, output: 12.00, context: 1_048_576,
   longContextThreshold: 200_000, longContextInput: 4.00, longContextOutput: 18.00,
 };
+const GEMINI_CARBON = { input: 4.00, output: 20.00, context: 1_048_576 };
+const GEMINI_NEON = { input: 3.00, output: 15.00, context: 1_048_576 };
+const GEMINI_4_FAST = { input: 1.50, output: 7.50, context: 1_048_576 }; // Helium and Hydrogen
 const GEMINI_FLASH = { input: 0.30, output: 2.50, context: 1_048_576 };
 // Gemini 3.6–3.8 Flash: Google's price from 2027-01-01, as its page lists it on
 // 2026-12-28. The launch price, $0.75/$3.75, ends on 2026-12-31.
@@ -89,6 +98,8 @@ const GROK_BUILD = {
 // (2x input, 1.5x output) for the whole request. GPT-5.4 mini and nano take at
 // most 272K input tokens, so they have no long-context rate.
 const OPENAI_LONG = 272_000;
+const GPT_62_ASTRA = { input: 8.00, output: 40.00, context: 1_050_000, longContextThreshold: OPENAI_LONG, longContextInput: 16.00, longContextOutput: 60.00 }; // 6.2 and 6.3
+const GPT_61_TERRA = { input: 1.00, output: 5.00, context: 1_050_000, longContextThreshold: OPENAI_LONG, longContextInput: 2.00, longContextOutput: 7.50 };
 const GPT_6_ASTRA = { input: 10.00, output: 50.00, context: 1_050_000, longContextThreshold: OPENAI_LONG, longContextInput: 20.00, longContextOutput: 75.00 };
 const GPT_6_SOL = { input: 2.00, output: 10.00, context: 1_050_000, longContextThreshold: OPENAI_LONG, longContextInput: 4.00, longContextOutput: 15.00 };
 const GPT_6_LUNA = { input: 0.10, output: 0.50, context: 1_050_000, longContextThreshold: OPENAI_LONG, longContextInput: 0.20, longContextOutput: 0.75 };
@@ -133,10 +144,13 @@ function retired(entry: CatalogEntry, reason: string, checked?: string): Catalog
 // preflight()'s option ordering for equal costs doesn't move.
 export const CATALOG: Record<string, CatalogEntry> = {
   // Anthropic — live names + generic aliases (same rates)
+  'claude-fable-5.2':  e('Anthropic', 4, FABLE_52, 5.2),
+  'claude-mythos-5.2': e('Anthropic', 4, FABLE_52, 5.2),
   'claude-fable-5.1':  e('Anthropic', 4, FABLE, 5.1),
   'claude-fable-5':    e('Anthropic', 4, FABLE, 5),
   'claude-mythos-5.1': e('Anthropic', 4, FABLE, 5.1),
   'claude-mythos-5':   e('Anthropic', 4, FABLE, 5),
+  'claude-opus-5.6':   e('Anthropic', 3, OPUS_55, 5.6),
   'claude-opus-5.5':   e('Anthropic', 3, OPUS_55, 5.5),
   'claude-opus-5':     e('Anthropic', 3, OPUS, 5),
   'claude-opus-4.8':   e('Anthropic', 3, OPUS, 4.8),
@@ -144,11 +158,13 @@ export const CATALOG: Record<string, CatalogEntry> = {
   'claude-opus-4.7':   e('Anthropic', 3, OPUS, 4.7),
   'claude-opus-4.6':   e('Anthropic', 3, OPUS, 4.6),
   'claude-opus-4.5':   e('Anthropic', 3, OPUS_45, 4.5),
+  'claude-sonnet-5.6': e('Anthropic', 2, SONNET, 5.6),
   'claude-sonnet-5.5': e('Anthropic', 2, SONNET, 5.5),
   'claude-sonnet-5':   e('Anthropic', 2, SONNET, 5),
   'claude-sonnet':     e('Anthropic', 2, SONNET, 5),
   'claude-sonnet-4.6': e('Anthropic', 2, SONNET_4X, 4.6),
   'claude-sonnet-4.5': e('Anthropic', 2, SONNET_45, 4.5),
+  'claude-haiku-5.5':  e('Anthropic', 1, HAIKU_55, 5.5),
   'claude-haiku-4.5':  e('Anthropic', 1, HAIKU, 4.5),
   'claude-haiku':      e('Anthropic', 1, HAIKU, 4.5),
   // xAI — flagship 4.6, cheap same-provider 4.3. 4.20 / fast are aliases.
@@ -160,6 +176,10 @@ export const CATALOG: Record<string, CatalogEntry> = {
   'grok-4.20':         e('xAI', 2, GROK_43, 4.3),
   'grok-4-1-fast':     retired(e('xAI', 2, GROK_43, 4.3), 'retired; xAI routes it to grok-4.3', ASOF),
   // Google
+  'gemini-4-carbon':        e('Google', 4, GEMINI_CARBON, 4),
+  'gemini-4-neon':          e('Google', 3, GEMINI_NEON, 4),
+  'gemini-helium':          e('Google', 2, GEMINI_4_FAST, 4),
+  'gemini-4-hydrogen':      e('Google', 2, GEMINI_4_FAST, 4),
   'gemini-3.1-pro':         retired(e('Google', 3, GEMINI_PRO, 3.1), 'not a Google model ID; Google lists gemini-3.1-pro-preview only (2026-11-20)'),
   'gemini-3.1-pro-preview': e('Google', 3, GEMINI_PRO, 3.1),
   'gemini-3.8-flash':       e('Google', 2, GEMINI_FLASH_3X, 3.8),
@@ -170,11 +190,15 @@ export const CATALOG: Record<string, CatalogEntry> = {
   'gemini-3.5-flash-lite':  e('Google', 1, GEMINI_FLASH, 3.5),
   'gemini-2.5-flash':       retired(e('Google', 2, GEMINI_FLASH, 2.5), 'deprecated; Google routes it to gemini-3.5-flash-lite, at its rates', ASOF),
   // OpenAI — live 5.6 ladder + GPT-6. 5.4 family kept as aliases (old prices).
+  'gpt-6.3-astra':     e('OpenAI', 4, GPT_62_ASTRA, 6.3),
+  'gpt-6.2-astra':     e('OpenAI', 4, GPT_62_ASTRA, 6.2),
   'gpt-6-astra':       e('OpenAI', 4, GPT_6_ASTRA, 6),
+  'gpt-6.2-sol':       e('OpenAI', 3, GPT_6_SOL, 6.2),
   'gpt-6.1-sol':       e('OpenAI', 3, GPT_6_SOL, 6.1),
   'gpt-6-sol':         e('OpenAI', 3, GPT_6_SOL, 6),
   'gpt-6-luna':        e('OpenAI', 1, GPT_6_LUNA, 6),
   'gpt-5.6-sol':       e('OpenAI', 3, GPT_SOL, 5.6),
+  'gpt-6.1-terra':     e('OpenAI', 2, GPT_61_TERRA, 6.1),
   'gpt-5.6-terra':     e('OpenAI', 2, GPT_TERRA, 5.6),
   'gpt-5.6-luna':      e('OpenAI', 1, GPT_LUNA, 5.6),
   'gpt-5.4':           e('OpenAI', 3, GPT_54, 5.4),

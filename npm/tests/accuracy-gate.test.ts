@@ -25,8 +25,8 @@ const content = new Map(corpus.map(c => [c.name, c.content]));
 
 // Bench model name → catalog keys that carry the same calibration factor.
 const FAMILIES: [file: string, benchModel: string | undefined, models: string[]][] = [
-  ['results.json', 'opus-4.7', ['claude-opus-4.7', 'claude-opus-5', 'claude-opus-5.5', 'claude-fable-5.1']],
-  ['results.json', 'sonnet-5', ['claude-sonnet-5', 'claude-sonnet-5.5', 'claude-sonnet-4.6']],
+  ['results.json', 'opus-4.7', ['claude-opus-4.7', 'claude-opus-5', 'claude-opus-5.5', 'claude-opus-5.6', 'claude-fable-5.1', 'claude-fable-5.2', 'claude-mythos-5.2']],
+  ['results.json', 'sonnet-5', ['claude-sonnet-5', 'claude-sonnet-5.5', 'claude-sonnet-5.6', 'claude-sonnet-4.6']],
   ['results.json', 'haiku-4.5', ['claude-haiku-4.5', 'claude-haiku']],
   ['results-gemini.json', 'gemini-3.1-pro', ['gemini-3.1-pro', 'gemini-3.8-flash', 'gemini-3.1-flash-lite']],
   ['results-gemini.json', 'gemini-2.5-flash', ['gemini-2.5-flash', 'gemini-3.5-flash']],
