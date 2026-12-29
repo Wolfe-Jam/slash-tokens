@@ -158,7 +158,7 @@ export const CATALOG: Record<string, CatalogEntry> = {
   'grok-build-0.1':    retired(e('xAI', 2, GROK_BUILD, 4.7), 'no longer on docs.x.ai pricing or models pages (2026-11-20)'),
   'grok-4.3':          e('xAI', 2, GROK_43, 4.3),
   'grok-4.20':         e('xAI', 2, GROK_43, 4.3),
-  'grok-4-1-fast':     e('xAI', 2, GROK_43, 4.3),
+  'grok-4-1-fast':     retired(e('xAI', 2, GROK_43, 4.3), 'retired; xAI routes it to grok-4.3', ASOF),
   // Google
   'gemini-3.1-pro':         retired(e('Google', 3, GEMINI_PRO, 3.1), 'not a Google model ID; Google lists gemini-3.1-pro-preview only (2026-11-20)'),
   'gemini-3.1-pro-preview': e('Google', 3, GEMINI_PRO, 3.1),

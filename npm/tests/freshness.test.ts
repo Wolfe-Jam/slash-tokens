@@ -22,7 +22,7 @@ describe('freshness alarm', () => {
 
   it('skips deprecated entries (no longer priced by the provider)', () => {
     const retired = Object.entries(CATALOG).filter(([, e]) => e.deprecated).map(([k]) => k);
-    expect(retired.sort()).toEqual(['gemini-2.5-flash', 'gemini-3.1-pro', 'gemini-3.5-flash', 'gemini-3.7-flash', 'grok-build-0.1', 'nemotron-3-super']);
+    expect(retired.sort()).toEqual(['gemini-2.5-flash', 'gemini-3.1-pro', 'gemini-3.5-flash', 'gemini-3.7-flash', 'grok-4-1-fast', 'grok-build-0.1', 'nemotron-3-super']);
     const flagged = freshnessProblems(CATALOG, '2027-06-01').map(p => p.split(':')[0]);
     for (const k of retired) expect(flagged).not.toContain(k);
   });

@@ -35,6 +35,7 @@ describe('TIER 1: BRAKE — deprecated models are never route targets', () => {
     expect(isDeprecated('gemini-3.1-pro')).toBe(true);
     expect(isDeprecated('gemini-3.7-flash')).toBe(true);
     expect(isDeprecated('gemini-2.5-flash')).toBe(true);
+    expect(isDeprecated('grok-4-1-fast')).toBe(true);
     expect(isDeprecated('gemini-3.1-pro-preview')).toBe(false);
     expect(isDeprecated('gemini-3.8-flash')).toBe(false);
     expect(isDeprecated('not-a-model')).toBe(false);
