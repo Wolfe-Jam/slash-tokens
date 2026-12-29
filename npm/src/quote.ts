@@ -1,8 +1,9 @@
 import { slash } from './slash.js';
 import { CATALOG, type Tier } from './catalog.js';
-import { canonicalModel, effectiveRate, isDeprecated, MODELS } from './models.js';
+import { effectiveRate, isDeprecated } from './models.js';
 import { PROVIDER_MODELS, NOT_ROUTE_TARGETS } from './providers.js';
-import { shouldRoute, isModelAllowed } from './config.js';
+import { shouldRoute } from './config.js';
+import { LINES, isAllowed, isCurrent, isLimited, resolveModel, unknownModelMessage } from './lines.js';
 
 export interface Message {
   role: string;
@@ -12,6 +13,7 @@ export interface Message {
 export interface Task {
   /** The prompt: a string, or chat messages. */
   input: string | Message[];
+  /** A line (`claude-opus`: the recommended model today), a version, or an API ID. */
   model: string;
   /** High end of the output band. Default 4,096 (and the quote says it assumed it). */
   maxOutputTokens?: number;
@@ -20,7 +22,7 @@ export interface Task {
 }
 
 export interface Quote {
-  /** Canonical catalog key. */
+  /** Canonical catalog key; the name as given when the price is estimated. */
   model: string;
   provider: string;
   tier: Tier;
@@ -30,10 +32,12 @@ export interface Quote {
   outputAssumed: boolean;
   /** USD. low = input + min output; high = input + max output. */
   cost: { low: number; high: number };
-  /** Input plus max output fits the context window. */
+  /** Input plus max output fits the context window. Always true when estimated: the window isn't known. */
   fits: boolean;
   /** Date the price was checked. */
   asOf: string;
+  /** Set when the model isn't in the price table: the cost is an estimate, and this says from what. */
+  estimated?: string;
 }
 
 export interface Policy {
@@ -45,10 +49,9 @@ export interface Policy {
    */
   floor?: Tier;
   /**
-   * Let a substitute be an older generation of the requested model's own
-   * line (same tier: Gemini 3.8 Flash → 2.5 Flash). Default false: a tier is a
-   * product line, not a generation, so "same tier" alone doesn't mean "as
-   * good". A smaller current line (floor 1: Opus 5.5 → Haiku) is unaffected.
+   * Let a substitute be any listed model, older generations included. Default
+   * false: decide() moves a job only to models the provider recommends today
+   * (CURRENT in catalog.ts), and never to an older generation at the same tier.
    */
   allowOlder?: boolean;
 }
@@ -61,7 +64,7 @@ export interface Decision {
   requested: Quote;
   /** The model to run; null when blocked. */
   chosen: Quote | null;
-  /** requested.cost.high − chosen.cost.high (0 for go and block). */
+  /** requested.cost.high − chosen.cost.high (0 for go, block and an estimated request). */
   saved: number;
   reason: string;
 }
@@ -117,11 +120,9 @@ function inputTokens(input: string | Message[], model: string, provider: string)
  * the others); the long-context rate applies when the prompt crosses it.
  */
 export function quote(task: Task): Quote {
-  const model = canonicalModel(task.model);
-  const entry = CATALOG[model];
-  if (!entry) {
-    throw new Error(`Unknown model: "${task.model}". Available: ${Object.keys(MODELS).join(', ')}`);
-  }
+  const resolved = resolveModel(task.model);
+  if (!resolved) throw new Error(unknownModelMessage(task.model));
+  const { model, entry, estimated } = resolved;
 
   const outMax = task.maxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS;
   const outMin = Math.min(task.minOutputTokens ?? 0, outMax);
@@ -140,21 +141,27 @@ export function quote(task: Task): Quote {
       low: round6(inputCost + (outMin / 1_000_000) * rate.output),
       high: round6(inputCost + (outMax / 1_000_000) * rate.output),
     },
-    fits: tokens + outMax <= entry.context,
+    fits: estimated !== undefined || tokens + outMax <= entry.context,
     asOf: entry.asOf,
+    ...(estimated && { estimated }),
   };
 }
 
 /**
  * Choose what to run under a budget and a quality floor.
  *
- * Candidates are the requested model plus its same-provider siblings at or
- * above the floor, never an older generation of the requested line (unless allowOlder; never
+ * Candidates are the requested model plus the models its provider recommends
+ * today, at or above the floor (every listed model with allowOlder; never
  * a NOT_ROUTE_TARGETS or deprecated model, never one excluded by
  * init({ models }), none at all after init({ route: false })). Each is quoted
  * on its own token count. A substitute must cost less than the requested
  * model — decide() never raises the bill. The cheapest candidate that fits
  * and stays within budget wins (judged on the high end).
+ *
+ * A model we don't list runs as asked: its price is an estimate, so there is
+ * no real saving to move it for. The caller's budget is still the limit: when
+ * the estimate breaks it, the job moves to a listed model that fits, or is
+ * blocked if none does. `saved` stays 0.
  */
 export function decide(task: Task, policy: Policy = {}): Decision {
   const requested = quote(task);
@@ -164,16 +171,19 @@ export function decide(task: Task, policy: Policy = {}): Decision {
   const ok = (q: Quote) => q.fits && q.cost.high <= budget;
 
   let chosen: Quote | null = ok(requested) ? requested : null;
-  if (shouldRoute()) {
+  if (shouldRoute() && !(chosen && requested.estimated)) {
     for (const m of PROVIDER_MODELS[requested.provider] ?? []) {
-      if (m === requested.model || NOT_ROUTE_TARGETS.has(m) || !isModelAllowed(m) || isDeprecated(m)) continue;
+      if (m === requested.model || NOT_ROUTE_TARGETS.has(m) || LINES[m] || !isAllowed(m) || isDeprecated(m)) continue;
       if (CATALOG[m].tier < floor) continue;
-      // Older generation of the same line (tier) only: a smaller current line is fine.
-      if (!policy.allowOlder && CATALOG[m].tier === CATALOG[requested.model].tier && CATALOG[m].gen < CATALOG[requested.model].gen) continue;
+      // Limited access (Mythos): never moved to, and left only for a smaller tier the caller allows.
+      if (isLimited(m) || (isLimited(requested.model) && CATALOG[m].tier >= requested.tier)) continue;
+      if (!policy.allowOlder && !isCurrent(m)) continue;
+      // Same tier: never an older generation (an unlisted model is only here because the budget moved it).
+      if (!policy.allowOlder && !requested.estimated && CATALOG[m].tier === requested.tier && CATALOG[m].gen < CATALOG[requested.model].gen) continue;
       const q = quote({ ...task, model: m });
       if (!ok(q) || q.cost.high >= requested.cost.high) continue;  // never raise the cost
       if (!chosen || q.cost.high < chosen.cost.high ||
-          (q.cost.high === chosen.cost.high && CATALOG[m].input < CATALOG[chosen.model].input)) {
+          (q.cost.high === chosen.cost.high && CATALOG[m].input < (CATALOG[chosen.model]?.input ?? Infinity))) {
         chosen = q;
       }
     }
@@ -181,7 +191,7 @@ export function decide(task: Task, policy: Policy = {}): Decision {
 
   // Asking for a deprecated model by name still works; the reason says so.
   const dep = CATALOG[requested.model]?.deprecated;
-  const note = (r: string) => (dep ? `${r}; ${requested.model} is deprecated (${dep})` : r);
+  const note = (r: string) => (dep ? `${r}; ${requested.model} is deprecated (${dep})` : requested.estimated ? `${r}; ${requested.estimated}` : r);
 
   if (!chosen) {
     const why = !requested.fits
@@ -191,13 +201,13 @@ export function decide(task: Task, policy: Policy = {}): Decision {
   }
   if (chosen === requested) {
     const within = budget === Infinity ? 'fits' : `fits the $${budget} budget`;
-    return { action: 'go', requested, chosen, saved: 0, reason: note(`${requested.model} is the cheapest model at or above tier ${floor} that ${within}`) };
+    return { action: 'go', requested, chosen, saved: 0, reason: note(requested.estimated ? `${requested.model} runs as asked` : `${requested.model} is the cheapest model at or above tier ${floor} that ${within}`) };
   }
   return {
     action: 'downgrade',
     requested,
     chosen,
-    saved: round6(requested.cost.high - chosen.cost.high),
+    saved: requested.estimated ? 0 : round6(requested.cost.high - chosen.cost.high),
     reason: note(requested.fits && requested.cost.high <= budget
       ? `${chosen.model} (tier ${chosen.tier}) does the job for less`
       : `${requested.model} doesn't fit the ${requested.fits ? 'budget' : 'context window'}; ${chosen.model} (tier ${chosen.tier}) does`),

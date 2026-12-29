@@ -90,7 +90,7 @@ describe('TIER 2: ENGINE — reconcile()', () => {
   it('accepts a real API ID as baseline; rejects an unknown one', () => {
     const q = quote({ input: prompt, model: 'claude-haiku-4.5', maxOutputTokens: 10 });
     expect(reconcile(q, { input_tokens: 10, output_tokens: 1 }, { baseline: 'claude-opus-4-7' }).baseline.model).toBe('claude-opus-4.7');
-    expect(() => reconcile(q, { input_tokens: 10 }, { baseline: 'gpt-99' })).toThrow('Unknown baseline');
+    expect(() => reconcile(q, { input_tokens: 10 }, { baseline: 'mistral-large' })).toThrow('Unknown baseline');
   });
 });
 
@@ -216,7 +216,7 @@ describe('TIER 4: PIT — slash-tokens quote', () => {
       expect(noModel.stderr).toContain('--model is required');
       const badFloor = await cli(bin, ['quote', '--model', 'gpt-5.4', '--text', 'x', '--floor', '7']);
       expect(badFloor.code).toBe(1);
-      const unknown = await cli(bin, ['quote', '--model', 'gpt-99', '--text', 'x']);
+      const unknown = await cli(bin, ['quote', '--model', 'mistral-large', '--text', 'x']);
       expect(unknown.stderr).toContain('Unknown model');
     });
   }

@@ -1,5 +1,6 @@
-import { CATALOG, type CatalogEntry } from './catalog.js';
-import { canonicalModel, effectiveRate } from './models.js';
+import type { CatalogEntry } from './catalog.js';
+import { effectiveRate } from './models.js';
+import { resolveModel } from './lines.js';
 import type { Quote } from './quote.js';
 
 /**
@@ -47,8 +48,10 @@ export interface Receipt {
    */
   withinQuote: boolean;
   baseline: { model: string; cost: number };
-  /** baseline.cost − actual.cost, USD. */
+  /** baseline.cost − actual.cost, USD. 0 when either price is an estimate. */
   saved: number;
+  /** Set when the model or the baseline isn't in the price table: costs are estimates. */
+  estimated?: string;
   fee: { rate: number; amount: number; waived: boolean; charged: number };
 }
 
@@ -88,17 +91,19 @@ function costOf(entry: CatalogEntry, input: number, output: number): number {
  * estimate vs actual, saved vs a baseline model, and the agent's fee.
  */
 export function reconcile(q: Quote, usage: Usage, opts: ReconcileOptions = {}): Receipt {
-  const entry = CATALOG[q.model];
-  const baseModel = canonicalModel(opts.baseline ?? q.model);
-  const baseEntry = CATALOG[baseModel];
-  if (!baseEntry) throw new Error(`Unknown baseline model: "${opts.baseline}"`);
+  const quoted = resolveModel(q.model);
+  if (!quoted) throw new Error(`Unknown model: "${q.model}"`);
+  const base = resolveModel(opts.baseline ?? q.model);
+  if (!base) throw new Error(`Unknown baseline model: "${opts.baseline}"`);
+  const estimated = quoted.estimated ?? base.estimated;
 
   const u = normalizeUsage(usage);
-  const cost = costOf(entry, u.input, u.output);
+  const cost = costOf(quoted.entry, u.input, u.output);
   // The baseline is priced on the same token counts (exact within one
   // provider's tokenizer; an approximation across providers).
-  const baseCost = costOf(baseEntry, u.input, u.output);
-  const saved = round6(baseCost - cost);
+  const baseCost = costOf(base.entry, u.input, u.output);
+  // A saving is only claimed between two checked prices.
+  const saved = estimated ? 0 : round6(baseCost - cost);
   const rate = opts.feeRate ?? 0.10;
   const amount = round6(Math.max(saved, 0) * rate);
   const waived = opts.waived ?? true;
@@ -112,8 +117,9 @@ export function reconcile(q: Quote, usage: Usage, opts: ReconcileOptions = {}): 
     inputError: u.input > 0 ? Math.round(((q.inputTokens - u.input) / u.input) * 10000) / 10000 : 0,
     underReported: q.inputTokens < u.input,
     withinQuote: cost <= q.cost.high,
-    baseline: { model: baseModel, cost: baseCost },
+    baseline: { model: base.model, cost: baseCost },
     saved,
+    ...(estimated && { estimated }),
     fee: { rate, amount, waived, charged: waived ? 0 : amount },
   };
 }

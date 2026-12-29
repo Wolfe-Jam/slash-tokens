@@ -1,5 +1,6 @@
 import { getInstance, writeToMemory, ensureCapacity, WASM_INPUT_OFFSET } from './wasm.js';
 import { canonicalModel } from './models.js';
+import { LINES } from './lines.js';
 
 /**
  * Per-model calibration factors.
@@ -179,15 +180,25 @@ const DEFAULT_UNKNOWN_MODEL_FACTOR = 2.05;
  * Optional model parameter applies per-model calibration.
  */
 export function slash(content: string, model?: string): number {
+  return slashPinned(content, model && (LINES[model.trim().toLowerCase()] ?? model));
+}
+
+/** slash() without line names: `claude-haiku` is the version slash-tokens/auto calls. */
+export function slashPinned(content: string, model?: string): number {
   if (!content) return 0;
   const len = writeToMemory(content);
   const instance = getInstance();
   const raw = (instance.exports.estimate_tokens as Function)(WASM_INPUT_OFFSET, len);
-  if (!model) return raw;
+  return model ? calibrate(raw, model) : raw;
+}
+
+/** A raw count (`slash(content)`) → the count for one model, so many models need one pass over the text. */
+export function calibrate(raw: number, model: string): number {
   // GPT-6 (gpt-6-astra / 6.1-sol / 6-sol / 6-luna) is deliberately NOT in
   // CALIBRATION: a new generation with an unbenchmarked tokenizer takes the
   // conservative default (never under-report) until a bench run adds it.
-  const factor = CALIBRATION[canonicalModel(model)] ?? DEFAULT_UNKNOWN_MODEL_FACTOR;
+  const id = canonicalModel(model);
+  const factor = Object.prototype.hasOwnProperty.call(CALIBRATION, id) ? CALIBRATION[id] : DEFAULT_UNKNOWN_MODEL_FACTOR;
   return factor === 1.0 ? raw : Math.ceil(raw * factor);
 }
 

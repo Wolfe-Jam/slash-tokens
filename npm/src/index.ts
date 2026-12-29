@@ -18,8 +18,8 @@ export { hire } from './agent.js';
 export type { HireOptions, Job, CallModel, CallOptions, RunResult, Agent } from './agent.js';
 
 // The catalog: prices, provider, capability tier, date checked
-export { CATALOG, TIER_NAMES } from './catalog.js';
-export type { CatalogEntry, Tier } from './catalog.js';
+export { CATALOG, CURRENT, TIER_NAMES } from './catalog.js';
+export type { CatalogEntry, CurrentModel, Tier } from './catalog.js';
 
 // Provider groups (shared between preflight + intercept — single source of truth)
 export { PROVIDER_MODELS, providerOf } from './providers.js';

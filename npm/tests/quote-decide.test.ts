@@ -125,8 +125,8 @@ describe('TIER 2: ENGINE — quote()', () => {
     expect(q.fits).toBe(false);
   });
 
-  it('throws on an unknown model, like preflight()', () => {
-    expect(() => quote({ input: prompt, model: 'gpt-99' })).toThrow('Unknown model');
+  it('throws on a provider it does not price, like preflight()', () => {
+    expect(() => quote({ input: prompt, model: 'mistral-large' })).toThrow('Unknown model');
   });
 });
 
