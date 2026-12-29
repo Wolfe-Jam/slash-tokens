@@ -197,7 +197,8 @@ export function calibrate(raw: number, model: string): number {
   // GPT-6 (gpt-6-astra / 6.1-sol / 6-sol / 6-luna) is deliberately NOT in
   // CALIBRATION: a new generation with an unbenchmarked tokenizer takes the
   // conservative default (never under-report) until a bench run adds it.
-  const factor = CALIBRATION[canonicalModel(model)] ?? DEFAULT_UNKNOWN_MODEL_FACTOR;
+  const id = canonicalModel(model);
+  const factor = Object.prototype.hasOwnProperty.call(CALIBRATION, id) ? CALIBRATION[id] : DEFAULT_UNKNOWN_MODEL_FACTOR;
   return factor === 1.0 ? raw : Math.ceil(raw * factor);
 }
 

@@ -95,6 +95,21 @@ describe('a model we do not list', () => {
     expect(d.saved).toBe(0);
   });
 
+  it('is estimated from the closest line, so a small model fits a small budget', () => {
+    const d = decide({ input: 'hello world', maxOutputTokens: 4096, model: 'gpt-6.3-nano' }, { budget: 0.05 });
+    expect([d.action, d.chosen?.model, d.requested.tier]).toEqual(['go', 'gpt-6.3-nano', 1]);
+    expect(d.requested.estimated).toContain('gpt-nano');
+    expect(d.requested.estimated).toContain('may be higher');
+  });
+
+  it('over budget, a name moves the same way with or without a version; blocked when nothing fits', () => {
+    const job = { input: 'hello world', maxOutputTokens: 4096 };
+    for (const model of ['claude-nova', 'claude-nova-1']) {
+      expect(decide({ ...job, model }, { budget: 0.18 }).chosen?.model).toBe(LINES['claude-fable']);
+      expect(decide({ ...job, model }, { budget: 0.0000001, floor: 1 }).action).toBe('block');
+    }
+  });
+
   it('hire() runs it and marks the receipt', async () => {
     const res = await hire({ baseline: 'claude-opus' }).run({ ...task, model: 'claude-sonnet-9', call: async (m) => ({ output: m, usage: { input_tokens: 10, output_tokens: 10 } }) });
     expect(res.output).toBe('claude-sonnet-9');
@@ -103,7 +118,10 @@ describe('a model we do not list', () => {
   });
 
   it('a provider we do not price still fails clearly: there is nothing to estimate from', () => {
-    expect(() => quote({ ...task, model: 'mistral-large' })).toThrow('Unknown model');
+    for (const model of ['mistral-large', 'constructor', '__proto__', 'toString']) {
+      expect(() => quote({ ...task, model })).toThrow('Unknown model');
+      expect(slash('hello', model)).toBeGreaterThan(0);
+    }
     const q = quote({ ...task, model: 'gpt-sol' });
     expect(() => reconcile(q, { prompt_tokens: 1 }, { baseline: 'mistral-large' })).toThrow('Unknown baseline');
   });
@@ -120,6 +138,11 @@ describe('decide() — the lowest price that is current', () => {
   it('GPT-6.3 Astra goes to Terra, not GPT-5.4 mini; allowOlder lifts it', () => {
     expect(decide({ ...task, model: 'gpt-6.3-astra' }, { floor: 2 }).chosen?.model).toBe('gpt-6.1-terra');
     expect(decide({ ...task, model: 'gpt-6.3-astra' }, { floor: 2, allowOlder: true }).chosen?.model).toBe('gpt-5.4-mini');
+  });
+
+  it('a plain baseline means the recommended model', () => {
+    const q = quote({ ...task, model: 'claude-opus-5' });
+    expect(reconcile(q, { input_tokens: 1000, output_tokens: 100 }, { baseline: 'claude-opus' }).baseline.model).toBe(LINES['claude-opus']);
   });
 
   it('Gemini Carbon goes to a Gemini 4 sibling', () => {

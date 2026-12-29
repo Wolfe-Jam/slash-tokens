@@ -107,7 +107,7 @@ const receipt = reconcile(d.chosen, response.usage, { baseline: 'claude-opus-5' 
 - **Tiers** are each vendor's own line: 1 small · 2 mid · 3 flagship · 4 frontier. A floor compares models within one provider only. The default floor is the requested model's own tier.
 - **`decide()` never raises the bill**: a substitute always costs less than the model you asked for, and it stays with the same provider.
 - **Ask for a line or a version**: `claude-opus`, `gpt-sol` or `gemini-flash` means the provider's recommended model today; `claude-opus-5` stays Opus 5. The current list is `CURRENT`.
-- **A new model never stops the job**: one we don't list yet is priced at the highest rate in its line (or its provider), and the quote says so in `estimated`. It runs as asked, and no saving is claimed. The real price can still be higher.
+- **A new model never stops the job**: one we don't list yet is priced at the highest rate in its line (or its provider), and the quote says so in `estimated`. It runs as asked, and no saving is claimed. The real price can be higher than the estimate. Your budget is still the limit: if the estimate is over it, the job moves to a listed model that fits, or stops if none does.
 - **Only current models by default**: `decide()` moves a job only to models the provider recommends today (Opus 4.8 → 5.6 yes, GPT-6.3 Astra → GPT-5.4 mini no). `{ allowOlder: true }` lifts it.
 - **`reconcile()`** reads OpenAI-style usage (OpenAI, xAI, Nebius, any OpenAI-compatible API) and Anthropic-style usage. `underReported` flags the one thing Slash must never do.
 

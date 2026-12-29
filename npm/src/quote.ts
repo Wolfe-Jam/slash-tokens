@@ -159,8 +159,9 @@ export function quote(task: Task): Quote {
  * and stays within budget wins (judged on the high end).
  *
  * A model we don't list runs as asked: its price is an estimate, so there is
- * no real saving to move it for. Only a budget the estimate breaks moves it,
- * and `saved` stays 0.
+ * no real saving to move it for. The caller's budget is still the limit: when
+ * the estimate breaks it, the job moves to a listed model that fits, or is
+ * blocked if none does. `saved` stays 0.
  */
 export function decide(task: Task, policy: Policy = {}): Decision {
   const requested = quote(task);
@@ -171,13 +172,14 @@ export function decide(task: Task, policy: Policy = {}): Decision {
 
   let chosen: Quote | null = ok(requested) ? requested : null;
   if (shouldRoute() && !(chosen && requested.estimated)) {
-    const gen = resolveModel(task.model)!.entry.gen;
     for (const m of PROVIDER_MODELS[requested.provider] ?? []) {
       if (m === requested.model || NOT_ROUTE_TARGETS.has(m) || LINES[m] || !isAllowed(m) || isDeprecated(m)) continue;
       if (CATALOG[m].tier < floor) continue;
       // Limited access (Mythos): never moved to, and left only for a smaller tier the caller allows.
       if (isLimited(m) || (isLimited(requested.model) && CATALOG[m].tier >= requested.tier)) continue;
-      if (!policy.allowOlder && (!isCurrent(m) || (CATALOG[m].tier === requested.tier && CATALOG[m].gen < gen))) continue;
+      if (!policy.allowOlder && !isCurrent(m)) continue;
+      // Same tier: never an older generation (an unlisted model is only here because the budget moved it).
+      if (!policy.allowOlder && !requested.estimated && CATALOG[m].tier === requested.tier && CATALOG[m].gen < CATALOG[requested.model].gen) continue;
       const q = quote({ ...task, model: m });
       if (!ok(q) || q.cost.high >= requested.cost.high) continue;  // never raise the cost
       if (!chosen || q.cost.high < chosen.cost.high ||
